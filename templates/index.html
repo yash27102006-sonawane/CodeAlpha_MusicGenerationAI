@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Music Generator | CodeAlpha</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <div class="bg-orb bg-orb-1" aria-hidden="true"></div>
+  <div class="bg-orb bg-orb-2" aria-hidden="true"></div>
+  <div class="floating-notes" aria-hidden="true">
+    <span class="note n1">&#9834;</span>
+    <span class="note n2">&#9835;</span>
+    <span class="note n3">&#9836;</span>
+    <span class="note n4">&#9833;</span>
+    <span class="note n5">&#9835;</span>
+    <span class="note n6">&#9834;</span>
+  </div>
+
+  <div class="studio-shell">
+    <header class="hero-header">
+      <div class="hero-badge">CodeAlpha AI Internship &bull; Direct AI Music Studio</div>
+      <div class="hero-title-row">
+        <div class="logo-mark" aria-hidden="true">
+          <div class="eq-bars">
+            <span></span><span></span><span></span><span></span>
+          </div>
+        </div>
+        <div>
+          <h1>AI Music Generator</h1>
+          <p class="subtitle">
+            Pick your genre, mood, and duration to generate original playable music directly in your browser.
+          </p>
+        </div>
+      </div>
+
+      <div class="status-strip">
+        <div class="status-pill">
+          <span class="pill-label">Generation Mode</span>
+          <strong>Direct Playable Audio</strong>
+        </div>
+        <div class="status-pill">
+          <span class="pill-label">LSTM Model</span>
+          <strong id="headerModelStatus" class="badge badge-warn">Auto-Trains on First Run</strong>
+        </div>
+        <div class="status-pill">
+          <span class="pill-label">Audio Engine</span>
+          <strong id="headerAudioStatus" class="badge badge-ok">Ready</strong>
+        </div>
+      </div>
+    </header>
+
+    <div id="toastBanner" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <main class="studio-grid">
+      <section class="studio-column">
+        <article class="studio-card">
+          <div class="card-header">
+            <div>
+              <h2>Compose Your Music</h2>
+              <p class="card-desc">
+                Select your preferences and click Generate Music — no file uploads required.
+              </p>
+            </div>
+            <span class="count-chip">LSTM AI</span>
+          </div>
+
+          <div class="control-block">
+            <label class="block-label">Genre</label>
+            <div id="genreSelector" class="option-grid option-grid-5">
+              <button type="button" class="option-card active" data-genre="classical">
+                <span class="opt-icon">&#127931;</span>
+                <span>Classical</span>
+              </button>
+              <button type="button" class="option-card" data-genre="jazz">
+                <span class="opt-icon">&#127927;</span>
+                <span>Jazz</span>
+              </button>
+              <button type="button" class="option-card" data-genre="piano">
+                <span class="opt-icon">&#127929;</span>
+                <span>Piano</span>
+              </button>
+              <button type="button" class="option-card" data-genre="electronic">
+                <span class="opt-icon">&#9889;</span>
+                <span>Electronic</span>
+              </button>
+              <button type="button" class="option-card" data-genre="ambient">
+                <span class="opt-icon">&#10024;</span>
+                <span>Ambient</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="control-block">
+            <label class="block-label">Mood</label>
+            <div id="moodSelector" class="option-grid option-grid-5">
+              <button type="button" class="option-card active" data-mood="relaxing">
+                <span class="opt-icon">&#127769;</span>
+                <span>Relaxing</span>
+              </button>
+              <button type="button" class="option-card" data-mood="happy">
+                <span class="opt-icon">&#9728;&#65039;</span>
+                <span>Happy</span>
+              </button>
+              <button type="button" class="option-card" data-mood="sad">
+                <span class="opt-icon">&#127783;&#65039;</span>
+                <span>Sad</span>
+              </button>
+              <button type="button" class="option-card" data-mood="energetic">
+                <span class="opt-icon">&#128293;</span>
+                <span>Energetic</span>
+              </button>
+              <button type="button" class="option-card" data-mood="peaceful">
+                <span class="opt-icon">&#127807;</span>
+                <span>Peaceful</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="control-block">
+            <label class="block-label">
+              Music Duration: <strong id="durationLabel">30 seconds</strong>
+            </label>
+            <div id="durationSelector" class="duration-grid">
+              <button type="button" class="dur-btn" data-duration="15">15 sec</button>
+              <button type="button" class="dur-btn active" data-duration="30">30 sec</button>
+              <button type="button" class="dur-btn" data-duration="45">45 sec</button>
+              <button type="button" class="dur-btn" data-duration="60">60 sec</button>
+            </div>
+          </div>
+
+          <button id="generateBtn" type="button" class="btn btn-primary btn-lg">
+            <span class="btn-icon">&#9835;</span> Generate Music
+          </button>
+
+          <div id="loadingPanel" class="loading-panel hidden">
+            <div class="loading-top">
+              <div class="wave-spinner" aria-hidden="true">
+                <span></span><span></span><span></span><span></span><span></span>
+              </div>
+              <div class="loading-copy">
+                <strong id="loadingStageTitle">Preparing AI Model...</strong>
+                <p id="loadingMessage">Checking saved LSTM weights...</p>
+              </div>
+              <span id="loadingPercent" class="percent-pill">0%</span>
+            </div>
+            <div class="progress-track">
+              <div id="loadingBar" class="progress-fill" style="width: 0%"></div>
+            </div>
+            <div id="trainingMetricsRow" class="mini-metrics hidden">
+              <span>Epoch: <strong id="liveEpoch">0/0</strong></span>
+              <span>Loss: <strong id="liveLoss">&mdash;</strong></span>
+              <span>Accuracy: <strong id="liveAcc">&mdash;</strong></span>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <section class="studio-column">
+        <article class="studio-card">
+          <div class="card-header">
+            <div>
+              <h2>Generated Music &amp; Audio Player</h2>
+              <p class="card-desc">
+                Listen directly in your browser or download your generated audio track.
+              </p>
+            </div>
+          </div>
+
+          <div id="outputEmptyState" class="empty-output-box">
+            Select your preferences and click <strong>Generate Music</strong> to hear an original composition.
+          </div>
+
+          <div id="outputResultCard" class="hidden">
+            <div class="info-grid">
+              <div class="info-tile">
+                <span>Genre</span>
+                <strong id="outGenre">&mdash;</strong>
+              </div>
+              <div class="info-tile">
+                <span>Mood</span>
+                <strong id="outMood">&mdash;</strong>
+              </div>
+              <div class="info-tile">
+                <span>Duration</span>
+                <strong id="outDuration">&mdash;</strong>
+              </div>
+              <div class="info-tile">
+                <span>Notes / Chords</span>
+                <strong id="outNotes">&mdash;</strong>
+              </div>
+              <div class="info-tile">
+                <span>Pitch Range</span>
+                <strong id="outPitchRange">&mdash;</strong>
+              </div>
+              <div class="info-tile">
+                <span>Tempo</span>
+                <strong id="outTempo">&mdash;</strong>
+              </div>
+            </div>
+
+            <div class="audio-box">
+              <div class="player-top-row">
+                <div>
+                  <div class="section-mini-title">Now Playing</div>
+                  <strong id="playerTrackTitle" class="track-name">&mdash;</strong>
+                </div>
+                <button id="playPauseBtn" type="button" class="btn btn-secondary btn-sm">
+                  &#9654; Play
+                </button>
+              </div>
+              <audio id="audioPlayer" controls preload="auto"></audio>
+            </div>
+
+            <div class="download-row">
+              <a id="downloadMusicBtn" href="#" class="btn btn-primary" download>
+                Download Music
+              </a>
+              <button id="generateAnotherBtn" type="button" class="btn btn-secondary">
+                &#8635; Generate Another Music
+              </button>
+            </div>
+          </div>
+        </article>
+
+        <article class="studio-card">
+          <div class="card-header">
+            <div>
+              <h2>Recent AI Tracks</h2>
+              <p class="card-desc">Play or download tracks generated in this session.</p>
+            </div>
+          </div>
+
+          <ul id="historyList" class="history-list">
+            <li class="empty-state">No tracks generated yet.</li>
+          </ul>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

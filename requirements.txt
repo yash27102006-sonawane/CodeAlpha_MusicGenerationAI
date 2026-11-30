@@ -1,0 +1,13 @@
+# Core Deep Learning & Numerical Libraries
+numpy>=1.24.0
+# TensorFlow/Keras is used on Python 3.10 - 3.13; PyTorch fallback supports Python 3.14+
+tensorflow>=2.16.0; python_version < "3.14"
+torch>=2.2.0; python_version >= "3.14"
+
+# MIDI Processing & Analysis
+music21>=9.1.0
+pretty_midi>=0.2.10
+
+# Web Framework
+Flask>=3.0.0
+Werkzeug>=3.0.0
